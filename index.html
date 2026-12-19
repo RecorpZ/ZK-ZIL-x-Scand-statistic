@@ -2,11 +2,552 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Анализ жилых комплексов</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Пространственный анализ ЖК</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #0b1220;
+            --card: #131e31;
+            --text: #f1f5f9;
+            --muted: #9eacc2;
+            --accent: #38bdf8;
+            --border: #26354d;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+        }
+
+        .hero {
+            position: relative;
+            overflow: hidden;
+            padding: 70px 24px 55px;
+            background:
+                radial-gradient(
+                    ellipse at 85% 10%,
+                    rgba(56, 189, 248, 0.18),
+                    transparent 45%
+                ),
+                radial-gradient(
+                    ellipse at 10% 80%,
+                    rgba(99, 102, 241, 0.15),
+                    transparent 45%
+                ),
+                #101a2d;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 14px;
+            background: rgba(56, 189, 248, 0.1);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .badge::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #38bdf8;
+            box-shadow: 0 0 12px #38bdf8;
+        }
+
+        h1 {
+            max-width: 850px;
+            margin: 24px 0 18px;
+            font-size: clamp(36px, 5.5vw, 68px);
+            line-height: 1.08;
+            letter-spacing: -2px;
+        }
+
+        .gradient-text {
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .description {
+            max-width: 760px;
+            color: var(--muted);
+            font-size: 18px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .stat {
+            padding: 12px 18px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        .stat strong {
+            color: var(--text);
+            margin-right: 5px;
+        }
+
+        main {
+            padding: 34px 24px 50px;
+        }
+
+        h2 {
+            font-size: 26px;
+            margin: 0 0 10px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            margin: 0 0 22px;
+            line-height: 1.6;
+        }
+
+        .choices {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .choice {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            text-align: left;
+            padding: 21px;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            background: var(--card);
+            color: var(--text);
+            cursor: pointer;
+            font: inherit;
+            transition: 0.2s ease;
+        }
+
+        .choice:hover {
+            border-color: #64748b;
+            transform: translateY(-2px);
+        }
+
+        .choice.active {
+            border-color: var(--accent);
+            background: linear-gradient(
+                135deg,
+                rgba(56, 189, 248, 0.12),
+                var(--card)
+            );
+            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.15);
+        }
+
+        .choice:focus-visible,
+        a:focus-visible {
+            outline: 3px solid #7dd3fc;
+            outline-offset: 4px;
+        }
+
+        .number {
+            flex-shrink: 0;
+            width: 48px;
+            height: 48px;
+            display: grid;
+            place-items: center;
+            border-radius: 14px;
+            background: rgba(56, 189, 248, 0.14);
+            color: #7dd3fc;
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        .choice[data-map="skand"] .number {
+            background: rgba(167, 139, 250, 0.15);
+            color: #c4b5fd;
+        }
+
+        .choice-name {
+            display: block;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .choice-description {
+            display: block;
+            font-size: 14px;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+
+        .map-card {
+            margin-top: 24px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .map-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            padding: 20px 24px;
+        }
+
+        .map-header h2 {
+            font-size: 22px;
+            margin: 0 0 5px;
+        }
+
+        .map-header p {
+            color: var(--muted);
+            font-size: 14px;
+            margin: 0;
+        }
+
+        .open-link {
+            color: #7dd3fc;
+            border: 1px solid #31516b;
+            border-radius: 10px;
+            padding: 10px 14px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .open-link:hover {
+            background: rgba(56, 189, 248, 0.1);
+        }
+
+        iframe {
+            display: block;
+            width: 100%;
+            height: 72vh;
+            min-height: 520px;
+            border: 0;
+            background: #f2f0e8;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .info {
+            margin-top: 30px;
+            padding: 24px;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            background: var(--card);
+        }
+
+        .info h2 {
+            font-size: 22px;
+        }
+
+        .info p {
+            color: var(--muted);
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 18px;
+        }
+
+        .tag {
+            border-radius: 20px;
+            background: #1d2b42;
+            color: #cbd5e1;
+            padding: 7px 12px;
+            font-size: 13px;
+        }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 22px 24px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        footer a {
+            color: #7dd3fc;
+            text-decoration: none;
+        }
+
+        @media (max-width: 650px) {
+            .hero {
+                padding: 40px 18px;
+            }
+
+            main {
+                padding: 24px 14px;
+            }
+
+            .choices {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .choice {
+                padding: 15px;
+            }
+
+            .map-header {
+                padding: 16px;
+            }
+
+            iframe {
+                height: 65vh;
+                min-height: 420px;
+            }
+
+            h1 {
+                letter-spacing: -1px;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <h1>Пространственный анализ ЖК</h1>
-    <p><a href="zil_geographic.html">Карта ЗИЛАРТ</a></p>
-    <p><a href="skand_geographic.html">Карта Скандинавия</a></p>
+
+    <header class="hero">
+        <div class="container">
+
+            <div class="badge">
+                Пространственный анализ · Москва
+            </div>
+
+            <h1>
+                Где удобнее жить?
+                <span class="gradient-text">Анализ жилых комплексов</span>
+            </h1>
+
+            <p class="description">
+                Сравнение жилых комплексов ЗИЛАРТ и Скандинавия
+                по доступности инфраструктуры, транспорта,
+                школ и зелёных зон. Исследование основано
+                на открытых пространственных данных.
+            </p>
+
+            <div class="stats">
+                <div class="stat"><strong>2</strong> жилых комплекса</div>
+                <div class="stat"><strong>6</strong> основных показателей</div>
+                <div class="stat"><strong>10,5 км</strong> максимальный радиус</div>
+            </div>
+
+        </div>
+    </header>
+
+    <main>
+        <div class="container">
+
+            <h2>Интерактивные карты</h2>
+
+            <p class="subtitle">
+                Выбери жилой комплекс, чтобы увидеть инфраструктуру
+                и пространственные данные на карте.
+            </p>
+
+            <div class="choices">
+
+                <button
+                    class="choice active"
+                    data-map="zil"
+                    aria-pressed="true"
+                    type="button"
+                >
+                    <span class="number">01</span>
+
+                    <span>
+                        <span class="choice-name">ЗИЛАРТ</span>
+                        <span class="choice-description">
+                            Даниловский район · Бизнес-класс
+                        </span>
+                    </span>
+                </button>
+
+                <button
+                    class="choice"
+                    data-map="skand"
+                    aria-pressed="false"
+                    type="button"
+                >
+                    <span class="number">02</span>
+
+                    <span>
+                        <span class="choice-name">Скандинавия</span>
+                        <span class="choice-description">
+                            Коммунарка · Комфорт-класс
+                        </span>
+                    </span>
+                </button>
+
+            </div>
+
+            <section class="map-card">
+
+                <div class="map-header">
+
+                    <div>
+                        <h2 id="map-title">Карта ЗИЛАРТ</h2>
+                        <p id="map-description">
+                            Инфраструктура и доступность объектов
+                        </p>
+                    </div>
+
+                    <a
+                        id="open-map"
+                        class="open-link"
+                        href="zil_geographic.html"
+                        target="_blank"
+                        rel="noopener"
+                    >
+                        Открыть карту ↗
+                    </a>
+
+                </div>
+
+                <iframe
+                    id="map-zil"
+                    title="Интерактивная карта ЗИЛАРТ"
+                    src="zil_geographic.html"
+                    loading="lazy"
+                ></iframe>
+
+                <iframe
+                    id="map-skand"
+                    title="Интерактивная карта Скандинавии"
+                    data-src="skand_geographic.html"
+                    hidden
+                ></iframe>
+
+            </section>
+
+            <section class="info">
+
+                <h2>Об исследовании</h2>
+
+                <p>
+                    На картах показаны магазины, школы, пункты выдачи,
+                    аптеки, медицинские учреждения и зелёные зоны.
+                    Дополнительные слои позволяют изучить плотность
+                    населения, пешую доступность и маршруты до метро.
+                </p>
+
+                <div class="tags">
+                    <span class="tag">OpenStreetMap</span>
+                    <span class="tag">GHSL</span>
+                    <span class="tag">Python</span>
+                    <span class="tag">GeoPandas</span>
+                    <span class="tag">Folium</span>
+                </div>
+
+            </section>
+
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            Пространственный анализ жилых комплексов ·
+            Данные
+            <a href="https://www.openstreetmap.org/copyright"
+               target="_blank"
+               rel="noopener">OpenStreetMap</a>
+            и
+            <a href="https://human-settlement.emergency.copernicus.eu/"
+               target="_blank"
+               rel="noopener">GHSL</a>
+        </div>
+    </footer>
+
+    <script>
+        const maps = {
+            zil: {
+                title: "Карта ЗИЛАРТ",
+                description: "Даниловский район Москвы",
+                file: "zil_geographic.html"
+            },
+            skand: {
+                title: "Карта Скандинавии",
+                description: "Коммунарка, Москва",
+                file: "skand_geographic.html"
+            }
+        };
+
+        const buttons = document.querySelectorAll(".choice");
+
+        function selectMap(key) {
+            const selected = maps[key];
+
+            buttons.forEach(button => {
+                const active = button.dataset.map === key;
+
+                button.classList.toggle("active", active);
+                button.setAttribute("aria-pressed", String(active));
+            });
+
+            Object.keys(maps).forEach(id => {
+                const frame = document.getElementById("map-" + id);
+
+                if (id === key && !frame.hasAttribute("src")) {
+                    frame.src = frame.dataset.src;
+                }
+
+                frame.hidden = id !== key;
+            });
+
+            document.getElementById("map-title").textContent =
+                selected.title;
+
+            document.getElementById("map-description").textContent =
+                selected.description;
+
+            document.getElementById("open-map").href =
+                selected.file;
+        }
+
+        buttons.forEach(button => {
+            button.addEventListener("click", () => {
+                selectMap(button.dataset.map);
+            });
+        });
+    </script>
+
 </body>
 </html>
