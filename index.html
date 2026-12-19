@@ -180,14 +180,57 @@
             line-height: 1.4;
         }
 
+        .map-types {
+            margin-top: 24px;
+        }
+
+        .map-types-title {
+            margin: 0 0 12px;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        .type-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .type-button {
+            padding: 12px 20px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--card);
+            color: var(--text);
+            font: inherit;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        .type-button:hover {
+            border-color: #fb923c;
+            background: #fff7ed;
+        }
+
+        .type-button.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(234, 88, 12, 0.2);
+        }
+
         .choice:focus-visible,
+        .type-button:focus-visible,
         a:focus-visible {
             outline: 3px solid #fb923c;
             outline-offset: 4px;
         }
 
         .map-card {
-            margin-top: 24px;
+            margin-top: 20px;
             background: var(--card);
             border: 1px solid var(--border);
             border-radius: 20px;
@@ -235,24 +278,11 @@
             background: #f2f0e8;
         }
 
-        [hidden] {
-            display: none !important;
-        }
-
         footer {
             padding: 20px 24px;
             color: var(--muted);
             border-top: 1px solid var(--border);
             font-size: 13px;
-        }
-
-        footer a {
-            color: var(--accent);
-            text-decoration: none;
-        }
-
-        footer a:hover {
-            text-decoration: underline;
         }
 
         @media (max-width: 650px) {
@@ -279,6 +309,11 @@
 
             .choice {
                 padding: 15px;
+            }
+
+            .type-buttons {
+                display: grid;
+                grid-template-columns: 1fr;
             }
 
             .map-header {
@@ -362,10 +397,38 @@
                         <span class="choice-name">Скандинавия</span>
 
                         <span class="choice-description">
-                            Коммунарка · Комфорт-класс
+                            Коммунарка · Комфорт- и бизнес-класс
                         </span>
                     </span>
                 </button>
+
+            </div>
+
+            <div class="map-types">
+
+                <p class="map-types-title">Тип карты</p>
+
+                <div class="type-buttons">
+
+                    <button
+                        class="type-button active"
+                        data-type="geographic"
+                        aria-pressed="true"
+                        type="button"
+                    >
+                        Географическая карта
+                    </button>
+
+                    <button
+                        class="type-button"
+                        data-type="map"
+                        aria-pressed="false"
+                        type="button"
+                    >
+                        Карта показателей
+                    </button>
+
+                </div>
 
             </div>
 
@@ -373,7 +436,7 @@
 
                 <div class="map-header">
 
-                    <h2 id="map-title">Карта ЗИЛАРТ</h2>
+                    <h2 id="map-title">ЗИЛАРТ · Географическая карта</h2>
 
                     <a
                         id="open-map"
@@ -388,16 +451,9 @@
                 </div>
 
                 <iframe
-                    id="map-zil"
+                    id="map-frame"
                     title="Интерактивная карта ЗИЛАРТ"
                     src="zil_geographic.html"
-                ></iframe>
-
-                <iframe
-                    id="map-skand"
-                    title="Интерактивная карта Скандинавии"
-                    data-src="skand_geographic.html"
-                    hidden
                 ></iframe>
 
             </section>
@@ -407,56 +463,81 @@
 
     <footer>
         <div class="container">
-
             Секреточка для крутых
-
         </div>
     </footer>
 
     <script>
         const maps = {
             zil: {
-                title: "Карта ЗИЛАРТ",
-                file: "zil_geographic.html"
+                name: "ЗИЛАРТ",
+                geographic: "zil_geographic.html",
+                map: "zil_map.html"
             },
             skand: {
-                title: "Карта Скандинавии",
-                file: "skand_geographic.html"
+                name: "Скандинавия",
+                geographic: "skand_geographic.html",
+                map: "skand_map.html"
             }
         };
 
-        const buttons = document.querySelectorAll(".choice");
+        const typeNames = {
+            geographic: "Географическая карта",
+            map: "Карта показателей"
+        };
 
-        function selectMap(key) {
-            const selected = maps[key];
+        let selectedComplex = "zil";
+        let selectedType = "geographic";
 
-            buttons.forEach(button => {
-                const active = button.dataset.map === key;
+        const complexButtons = document.querySelectorAll(".choice");
+        const typeButtons = document.querySelectorAll(".type-button");
+
+        const frame = document.getElementById("map-frame");
+        const mapTitle = document.getElementById("map-title");
+        const openMap = document.getElementById("open-map");
+
+        function updateMap() {
+            const selected = maps[selectedComplex];
+            const file = selected[selectedType];
+
+            complexButtons.forEach(button => {
+                const active = button.dataset.map === selectedComplex;
 
                 button.classList.toggle("active", active);
                 button.setAttribute("aria-pressed", String(active));
             });
 
-            Object.keys(maps).forEach(id => {
-                const frame = document.getElementById("map-" + id);
+            typeButtons.forEach(button => {
+                const active = button.dataset.type === selectedType;
 
-                if (id === key && !frame.hasAttribute("src")) {
-                    frame.src = frame.dataset.src;
-                }
-
-                frame.hidden = id !== key;
+                button.classList.toggle("active", active);
+                button.setAttribute("aria-pressed", String(active));
             });
 
-            document.getElementById("map-title").textContent =
-                selected.title;
+            mapTitle.textContent =
+                selected.name + " · " + typeNames[selectedType];
 
-            document.getElementById("open-map").href =
-                selected.file;
+            frame.title =
+                typeNames[selectedType] + " " + selected.name;
+
+            if (frame.getAttribute("src") !== file) {
+                frame.src = file;
+            }
+
+            openMap.href = file;
         }
 
-        buttons.forEach(button => {
+        complexButtons.forEach(button => {
             button.addEventListener("click", () => {
-                selectMap(button.dataset.map);
+                selectedComplex = button.dataset.map;
+                updateMap();
+            });
+        });
+
+        typeButtons.forEach(button => {
+            button.addEventListener("click", () => {
+                selectedType = button.dataset.type;
+                updateMap();
             });
         });
     </script>
